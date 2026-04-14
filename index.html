@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Tasks App</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>Tasks?</h1>
+
+  <div id="app"></div>
+
+  <!-- ✅ Firebase setup FIRST -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCzXxD1O4q2FbaXO1QPcCbVGAXdFLNiWE8",
+      authDomain: "tasks-5e19a.firebaseapp.com",
+      projectId: "tasks-5e19a",
+      storageBucket: "tasks-5e19a.firebasestorage.app",
+      messagingSenderId: "503392098518",
+      appId: "1:503392098518:web:3bd8805cad429ba530d177"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    window.db = db; // makes it accessible globally
+  </script>
+
+  <!-- ✅ Your app SECOND -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
