@@ -23,9 +23,20 @@ button {
   color: white;
   border: none;
   border-radius: 6px;
+  opacity: 0.8;
+  cursor: pointer;
 }
 
 h3 {
   margin-top: 20px;
   color: #333;
+  cursor: pointer;
+}
+
+div > div:hover {
+  background: #f3f4f6;
+}
+
+span {
+  user-select: none;
 }
