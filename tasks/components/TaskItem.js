@@ -6,7 +6,7 @@ export function TaskItem(task, refresh) {
   // 🔹 Main container styling (COMPACT)
   div.style.display = "flex";
   div.style.flexDirection = "column";
-  div.style.padding = "6px 8px";
+  div.style.padding = "4px 6px";
   div.style.borderRadius = "6px";
   div.style.marginBottom = "4px";
 
@@ -23,17 +23,20 @@ export function TaskItem(task, refresh) {
   topRow.style.display = "flex";
   topRow.style.alignItems = "center";
   topRow.style.justifyContent = "space-between";
+  topRow.style.marginBottom = "1px";
 
   // LEFT SIDE (checkbox + title)
   const left = document.createElement("div");
   left.style.display = "flex";
   left.style.alignItems = "center";
   left.style.gap = "6px";
+  left.style.gap = "4px";
 
   const checkbox = document.createElement("input");
   checkbox.type = "checkbox";
   checkbox.checked = task.completed;
-
+  checkbox.style.transform = "scale(0.9)";
+  
   checkbox.onchange = async () => {
     await updateTask(task.id, { completed: checkbox.checked });
     refresh();
@@ -144,6 +147,8 @@ export function TaskItem(task, refresh) {
   meta.style.color = "#666";
   meta.style.marginLeft = "22px"; // aligns under text
   meta.style.marginTop = "2px";
+  meta.style.fontSize = "11px";
+  meta.style.marginTop = "1px";
 
   function formatDate(ts) {
     const d = new Date(ts);

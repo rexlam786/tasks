@@ -1,39 +1,39 @@
-const collectionName = "tasks";
+import {
+  collection,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  doc,
+  onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
+const COLLECTION = "tasks";
+
+// CREATE
 export async function createTask(task) {
-  const { addDoc, collection } = await import(
-    "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js"
-  );
-
-  return addDoc(collection(window.db, collectionName), task);
+  return await addDoc(collection(window.db, COLLECTION), task);
 }
 
-export async function getTasks() {
-  const { getDocs, collection } = await import(
-    "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js"
-  );
-
-  const snapshot = await getDocs(collection(window.db, collectionName));
-  return snapshot.docs.map(doc => ({
-    id: doc.id,
-    ...doc.data()
-  }));
-}
-
+// UPDATE
 export async function updateTask(id, updates) {
-  const { doc, updateDoc } = await import(
-    "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js"
-  );
-
-  const ref = doc(window.db, collectionName, id);
-  return updateDoc(ref, updates);
+  return await updateDoc(doc(window.db, COLLECTION, id), updates);
 }
 
+// DELETE
 export async function deleteTask(id) {
-  const { doc, deleteDoc } = await import(
-    "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js"
-  );
+  return await deleteDoc(doc(window.db, COLLECTION, id));
+}
 
-  const ref = doc(window.db, collectionName, id);
-  return deleteDoc(ref);
+// 🔥 REAL-TIME SUBSCRIPTION (THIS FIXES YOUR ERROR)
+export function subscribeToTasks(callback) {
+  const col = collection(window.db, COLLECTION);
+
+  return onSnapshot(col, snapshot => {
+    const tasks = snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    }));
+
+    callback(tasks);
+  });
 }

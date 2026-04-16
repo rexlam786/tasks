@@ -1,13 +1,30 @@
-import { getTasks } from "../services/taskService.js";
 import { TaskItem } from "./TaskItem.js";
 
-export async function TaskList(refresh) {
+// 🔥 CATEGORY COLORS (persistent)
+const CATEGORY_COLORS = JSON.parse(
+  localStorage.getItem("categoryColors") || "{}"
+);
+
+function getCategoryColor(cat) {
+  if (!CATEGORY_COLORS[cat]) {
+    CATEGORY_COLORS[cat] =
+      `hsl(${Math.floor(Math.random() * 360)}, 70%, 85%)`;
+
+    localStorage.setItem(
+      "categoryColors",
+      JSON.stringify(CATEGORY_COLORS)
+    );
+  }
+  return CATEGORY_COLORS[cat];
+}
+
+// 🔥 MAIN
+export function TaskList(tasks, refresh, viewMode) {
   const container = document.createElement("div");
 
-  const tasks = await getTasks();
-  const now = Date.now();
-
-  // 🔥 STEP 1 — Build tree
+  // =========================
+  // BUILD TREE
+  // =========================
   function buildTree(tasks, parentId = null) {
     return tasks
       .filter(t => t.parentId === parentId)
@@ -19,22 +36,23 @@ export async function TaskList(refresh) {
 
   const tree = buildTree(tasks);
 
-  // 🔥 STEP 2 — Recursive renderer
+  // =========================
+  // RENDER TREE (recursive)
+  // =========================
   function renderTaskTree(task, level = 0) {
     const wrapper = document.createElement("div");
+    wrapper.style.marginLeft = level * 10 + "px";
 
-    wrapper.style.marginLeft = level * 20 + "px";
+    let expanded = true;
 
     const header = document.createElement("div");
     header.style.display = "flex";
     header.style.alignItems = "center";
 
-    let expanded = true;
-
-    // toggle button (▶ / ▼)
     const toggle = document.createElement("span");
     toggle.textContent = task.children.length ? "▼" : "";
     toggle.style.cursor = "pointer";
+    toggle.style.marginRight = "4px";
 
     const content = TaskItem(task, refresh);
 
@@ -59,81 +77,152 @@ export async function TaskList(refresh) {
     return wrapper;
   }
 
-  // 🔥 STEP 3 — Categorize ONLY top-level tasks
-  const inbox = [];
-  const today = [];
-  const upcoming = [];
-  const completed = [];
-
-  tree.forEach(task => {
-    if (task.completed) {
-      completed.push(task);
-    } else if (!task.dueAt) {
-      inbox.push(task);
-    } else if (task.dueAt < now + 86400000) {
-      today.push(task);
-    } else {
-      upcoming.push(task);
-    }
-  });
-
-  // 🔥 STEP 4 — Section renderer
-  function section(title, list) {
-    const section = document.createElement("div");
-    section.style.background = "#ffffff";
-    section.style.borderRadius = "12px";
-    section.style.padding = "12px";
-    section.style.marginBottom = "16px";
-    section.style.boxShadow = "0 2px 6px rgba(0,0,0,0.05)";
-
-    const header = document.createElement("h3");
-    header.textContent = `${title} (${list.length})`;
-    header.style.borderLeft = "4px solid";
-    header.style.paddingLeft = "8px";
-
-    if (title === "Inbox") header.style.borderColor = "#6b7280"; // gray
-    if (title === "Today") header.style.borderColor = "#ef4444"; // red
-    if (title === "Upcoming") header.style.borderColor = "#3b82f6"; // blue
-
-    section.appendChild(header);
-
-    list.forEach(task => {
-      section.appendChild(renderTaskTree(task));
-    });
-
-    return section;
+  // =========================
+  // VIEW SWITCH
+  // =========================
+  if (viewMode === "category") {
+    return renderByCategory(tree);
+  } else {
+    return renderByTime(tree);
   }
 
-  // 🔥 STEP 5 — Render main sections
-  container.appendChild(section("Inbox", inbox));
-  container.appendChild(section("Today", today));
-  container.appendChild(section("Upcoming", upcoming));
+  // =========================
+  // TIME VIEW
+  // =========================
+  function renderByTime(tree) {
+    const container = document.createElement("div");
+    const now = Date.now();
 
-  // 🔥 STEP 6 — Collapsible completed
-  let completedVisible = false;
+    const inbox = [];
+    const today = [];
+    const upcoming = [];
+    const completed = [];
 
-  const completedHeader = document.createElement("h3");
-  completedHeader.textContent = `Completed (${completed.length}) ▶`;
+    tree.forEach(task => {
+      if (task.completed) completed.push(task);
+      else if (!task.dueAt) inbox.push(task);
+      else if (task.dueAt < now + 86400000) today.push(task);
+      else upcoming.push(task);
+    });
 
-  const completedContainer = document.createElement("div");
-  completedContainer.style.display = "none";
+    function section(title, list, color) {
+      const section = document.createElement("div");
 
-  completedHeader.onclick = () => {
-    completedVisible = !completedVisible;
+      section.style.background = "#fff";
+      section.style.borderRadius = "10px";
+      section.style.padding = "8px";
+      section.style.marginBottom = "10px";
 
-    completedContainer.style.display = completedVisible ? "block" : "none";
+      const header = document.createElement("h3");
+      header.textContent = `${title} (${list.length})`;
+      header.style.borderLeft = `4px solid ${color}`;
+      header.style.paddingLeft = "6px";
 
-    completedHeader.textContent =
-      `Completed (${completed.length}) ` +
-      (completedVisible ? "▼" : "▶");
-  };
+      section.appendChild(header);
 
-  completed.forEach(task => {
-    completedContainer.appendChild(renderTaskTree(task));
-  });
+      list.forEach(task => {
+        section.appendChild(renderTaskTree(task));
+      });
 
-  container.appendChild(completedHeader);
-  container.appendChild(completedContainer);
+      return section;
+    }
 
-  return container;
+    container.appendChild(section("Inbox", inbox, "#6b7280"));
+    container.appendChild(section("Today", today, "#ef4444"));
+    container.appendChild(section("Upcoming", upcoming, "#3b82f6"));
+
+    // completed
+    let visible = false;
+
+    const header = document.createElement("h3");
+    header.textContent = `Completed (${completed.length}) ▶`;
+
+    const box = document.createElement("div");
+    box.style.display = "none";
+
+    header.onclick = () => {
+      visible = !visible;
+      box.style.display = visible ? "block" : "none";
+      header.textContent =
+        `Completed (${completed.length}) ` + (visible ? "▼" : "▶");
+    };
+
+    completed.forEach(task => {
+      box.appendChild(renderTaskTree(task));
+    });
+
+    container.appendChild(header);
+    container.appendChild(box);
+
+    return container;
+  }
+
+  // =========================
+  // CATEGORY VIEW
+  // =========================
+  function renderByCategory(tree) {
+    const container = document.createElement("div");
+
+    const categories = {};
+
+    tree.forEach(task => {
+      const cat = task.category || "general";
+
+      if (!categories[cat]) {
+        categories[cat] = { active: [], completed: [] };
+      }
+
+      if (task.completed) categories[cat].completed.push(task);
+      else categories[cat].active.push(task);
+    });
+
+    Object.keys(categories).forEach(cat => {
+      const section = document.createElement("div");
+
+      section.style.background = getCategoryColor(cat);
+      section.style.borderRadius = "12px";
+      section.style.padding = "10px";
+      section.style.marginBottom = "12px";
+
+      const header = document.createElement("h3");
+      header.textContent = `${cat} (${categories[cat].active.length})`;
+
+      section.appendChild(header);
+
+      categories[cat].active.forEach(task => {
+        section.appendChild(renderTaskTree(task));
+      });
+
+      // completed inside category
+      let visible = false;
+
+      const compHeader = document.createElement("div");
+      compHeader.textContent =
+        `Completed (${categories[cat].completed.length}) ▶`;
+      compHeader.style.cursor = "pointer";
+      compHeader.style.marginTop = "6px";
+
+      const compBox = document.createElement("div");
+      compBox.style.display = "none";
+
+      compHeader.onclick = () => {
+        visible = !visible;
+        compBox.style.display = visible ? "block" : "none";
+        compHeader.textContent =
+          `Completed (${categories[cat].completed.length}) ` +
+          (visible ? "▼" : "▶");
+      };
+
+      categories[cat].completed.forEach(task => {
+        compBox.appendChild(renderTaskTree(task));
+      });
+
+      section.appendChild(compHeader);
+      section.appendChild(compBox);
+
+      container.appendChild(section);
+    });
+
+    return container;
+  }
 }
